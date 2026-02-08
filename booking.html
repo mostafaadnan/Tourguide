@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="نظام حجز الرحلات السياحية في محافظة نينوى">
+    <title>حجز الرحلات السياحية - نينوى</title>
+    <!-- استبدال CDN Tailwind لإزالة التحذير -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e40af;
+            --secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(90deg, #1e40af, #0ea5e9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .step-indicator {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .step-indicator.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px rgba(30, 64, 175, 0.3);
+        }
+        
+        .step-indicator.completed {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .step-indicator.pending {
+            background-color: #e5e7eb;
+            color: #6b7280;
+        }
+        
+        .step-line {
+            height: 2px;
+            flex: 1;
+            background-color: #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .step-line.active {
+            background-color: var(--primary);
+        }
+        
+        .otp-input {
+            width: 60px;
+            height: 70px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            border: 2px solid #d1d5db;
+            border-radius: 12px;
+            background: white;
+            transition: all 0.2s ease;
+        }
+        
+        .otp-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+            outline: none;
+            transform: translateY(-2px);
+        }
+        
+        .otp-input.filled {
+            border-color: var(--success);
+            background-color: #f0fdf4;
+        }
+        
+        .country-flag {
+            width: 20px;
+            height: 15px;
+            margin-left: 8px;
+            border-radius: 2px;
+        }
+        
+        .booking-card {
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+        
+        .booking-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(30, 64, 175, 0.3);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 2px solid var(--primary);
+            cursor: pointer;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(90deg, var(--danger), #f97316);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(90deg, var(--warning), #eab308);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 1000;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .phone-input-container {
+            position: relative;
+        }
+        
+        .phone-input-container input {
+            padding-right: 110px;
+        }
+        
+        .phone-prefix {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .copy-btn:hover {
+            background: var(--secondary);
+        }
+        
+        .phone-verified::after {
+            content: "✓";
+            position: absolute;
+            right: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--success);
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        /* تحسينات للشبكة */
+        @media (max-width: 768px) {
+            .otp-input {
+                width: 50px;
+                height: 60px;
+                font-size: 24px;
+            }
+            
+            .step-indicator {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .otp-input {
+                width: 45px;
+                height: 55px;
+                font-size: 22px;
+                margin: 0 2px;
+            }
+        }
+        
+        /* تحسينات لواجهة الحجوزات */
+        .bookings-modal {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .booking-item {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        
+        .booking-item:hover {
+            border-left-color: var(--primary);
+            background-color: #f8fafc;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-confirmed {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-cancelled {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        /* تحسينات لتحريك النوافذ */
+        .modal-animation {
+            animation: modalSlide 0.3s ease-out;
+        }
+        
+        @keyframes modalSlide {
+            from { 
+                opacity: 0; 
+                transform: translateY(-20px) scale(0.95); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+        
+        /* تعتيم الخلفية عند فتح النافذة */
+        .modal-overlay {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-out {
+            animation: fadeOut 0.3s ease-out;
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        /* ============================================== */
+        /* إصلاح مشكلة التمرير في نافذة الحجز */
+        /* ============================================== */
+        
+        #bookingModal .modal-container {
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 2xl;
+        }
+        
+        #bookingModal .modal-header {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 20;
+            border-bottom: 1px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+        
+        #bookingModal .modal-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            max-height: calc(85vh - 80px);
+        }
+        
+        /* تحسين التمرير على الهواتف */
+        @media (max-width: 768px) {
+            #bookingModal {
+                padding: 0.5rem !important;
+                align-items: flex-start !important;
+            }
+            
+            #bookingModal .modal-container {
+                max-height: 90vh;
+                margin-top: 0.5rem;
+            }
+            
+            #bookingModal .modal-content {
+                max-height: calc(90vh - 80px);
+                padding: 1rem;
+            }
+        }
+        
+        /* تحسين شريط التمرير */
+        #bookingModal .modal-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #bookingModal .modal-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        #bookingModal .modal-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+        
+        #bookingModal .modal-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+    </style>
+</head>
+<body class="bg-gradient-to-b from-blue-50 to-white min-h-screen" dir="rtl">
+    
+    <!-- الشريط العلوي -->
+    <div class="gradient-bg text-white py-4">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">نظام الحجز الإلكتروني</h1>
+                        <p class="text-sm opacity-90">وزارة السياحة العراقية - محافظة نينوى</p>
+                    </div>
+                </div>
+                <a href="index.html" class="btn-secondary flex items-center gap-2">
+                    <i class="fas fa-arrow-right"></i>
+                    العودة للرئيسية
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="container mx-auto px-4 py-8">
+        
+        <!-- عنوان الصفحة -->
+        <div class="text-center mb-12">
+            <div class="inline-block p-4 rounded-2xl bg-white shadow-lg mb-6">
+                <i class="fas fa-map-marked-alt text-4xl gradient-text"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+                حجز <span class="gradient-text">الرحلات السياحية</span>
+            </h1>
+            <p class="text-gray-600 text-lg max-w-2xl mx-auto">
+                احجز رحلتك السياحية في نينوى بخطوات بسيطة وآمنة. اختر وجهتك وابدأ رحلة لا تنسى
+            </p>
+        </div>
+
+        <!-- الخطوات الإرشادية -->
+        <div class="flex items-center justify-center mb-12">
+            <div class="flex items-center w-full max-w-lg">
+                <div class="flex flex-col items-center">
+                    <div class="step-indicator active">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <span class="mt-2 text-sm font-medium text-gray-900">اختيار الرحلة</span>
+                </div>
+                <div class="step-line active"></div>
+                <div class="flex flex-col items-center">
+                    <div class="step-indicator pending">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <span class="mt-2 text-sm font-medium text-gray-600">معلومات الحجز</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="flex flex-col items-center">
+                    <div class="step-indicator pending">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <span class="mt-2 text-sm font-medium text-gray-600">تأكيد الهاتف</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="flex flex-col items-center">
+                    <div class="step-indicator pending">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <span class="mt-2 text-sm font-medium text-gray-600">التأكيد النهائي</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- خيارات الرحلات -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <!-- رحلة تاريخية -->
+            <div class="booking-card bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                        <i class="fas fa-landmark text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-900">الجولة التاريخية</h3>
+                        <p class="text-gray-600 text-sm">رحلة عبر الزمن</p>
+                    </div>
+                </div>
+                <p class="text-gray-700 mb-6 leading-relaxed">
+                    اكتشف عراقة التاريخ في أرض الحضارات. جولة شاملة تشمل أهم المواقع الأثرية والتاريخية في نينوى.
+                </p>
+                <div class="space-y-3 mb-6">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">الجامع النوري والمنارة الحدباء</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">مدينة الحضر التاريخية</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">بوابة نركال الآشورية</span>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="text-2xl font-bold text-blue-600">75,000</span>
+                        <span class="text-gray-600"> دينار/يوم</span>
+                        <div class="text-sm text-gray-500 mt-1">شامل المرشد والتوصيل</div>
+                    </div>
+                    <button class="btn-primary flex items-center gap-2 select-tour" data-type="تاريخية" data-price="75000">
+                        <i class="fas fa-calendar-plus"></i>
+                        احجز الآن
+                    </button>
+                </div>
+            </div>
+            
+            <!-- رحلة دينية -->
+            <div class="booking-card bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                        <i class="fas fa-place-of-worship text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-900">الجولة الدينية</h3>
+                        <p class="text-gray-600 text-sm">سمو الروح والعبادة</p>
+                    </div>
+                </div>
+                <p class="text-gray-700 mb-6 leading-relaxed">
+                    رحلة روحانية تزور المساجد والكنائس والأديرة التاريخية التي تعكس التنوع الديني في نينوى.
+                </p>
+                <div class="space-y-3 mb-6">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">دير مار متي التاريخي</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">جامع النبي يونس</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">كنيسة الساعة الأثرية</span>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="text-2xl font-bold text-green-600">60,000</span>
+                        <span class="text-gray-600"> دينار/يوم</span>
+                        <div class="text-sm text-gray-500 mt-1">شامل المرشد المتخصص</div>
+                    </div>
+                    <button class="btn-primary flex items-center gap-2 select-tour" data-type="دينية" data-price="60000">
+                        <i class="fas fa-calendar-plus"></i>
+                        احجز الآن
+                    </button>
+                </div>
+            </div>
+            
+            <!-- رحلة طبيعية -->
+            <div class="booking-card bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600">
+                        <i class="fas fa-mountain text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-gray-900">الجولة الطبيعية</h3>
+                        <p class="text-gray-600 text-sm">جمال الطبيعة الخلابة</p>
+                    </div>
+                </div>
+                <p class="text-gray-700 mb-6 leading-relaxed">
+                    استمتع بجمال الطبيعة في نينوى. جولة إلى الشلالات والمناظر الطبيعية الخلابة والهواء النقي.
+                </p>
+                <div class="space-y-3 mb-6">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">شلالات الموصل الطبيعية</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">منطقة عقرة السياحية</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span class="text-gray-700">نهر دجلة والمناطق المحيطة</span>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="text-2xl font-bold text-purple-600">50,000</span>
+                        <span class="text-gray-600"> دينار/يوم</span>
+                        <div class="text-sm text-gray-500 mt-1">شامل التوصيل والوجبات</div>
+                    </div>
+                    <button class="btn-primary flex items-center gap-2 select-tour" data-type="طبيعية" data-price="50000">
+                        <i class="fas fa-calendar-plus"></i>
+                        احجز الآن
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- معلومات إضافية -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+            <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
+                <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mx-auto mb-4">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 mb-2">حجز آمن</h4>
+                <p class="text-gray-600 text-sm">بياناتك محمية بأعلى معايير الأمان</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
+                <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600 mx-auto mb-4">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 mb-2">دعم فوري</h4>
+                <p class="text-gray-600 text-sm">فريق الدعم متاح 24/7 لمساعدتك</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
+                <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 mx-auto mb-4">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 mb-2">تأكيد فوري</h4>
+                <p class="text-gray-600 text-sm">تأكيد حجزك خلال دقائق</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
+                <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 mx-auto mb-4">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <h4 class="font-bold text-gray-900 mb-2">دفع آمن</h4>
+                <p class="text-gray-600 text-sm">خيارات دفع متنوعة وآمنة</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الحجز الرئيسية - معدلة -->
+    <div id="bookingModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal-overlay">
+        <div class="modal-container bg-white rounded-2xl w-full max-w-2xl modal-animation">
+            <!-- رأس النافذة -->
+            <div class="modal-header p-6 border-b border-gray-200 rounded-t-2xl">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-calendar-check ml-2 text-blue-600"></i>
+                        حجز رحلة سياحية
+                    </h3>
+                    <button id="closeBookingModal" class="text-gray-400 hover:text-gray-600 text-2xl transition-all hover:scale-110">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- محتوى النافذة - مع إصلاح التمرير -->
+            <div class="modal-content">
+                <!-- مراحل الحجز -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-center mb-8">
+                        <div class="flex items-center">
+                            <div id="step1Indicator" class="step-indicator active">1</div>
+                            <div id="step1Line" class="step-line active"></div>
+                            <div id="step2Indicator" class="step-indicator pending">2</div>
+                            <div id="step2Line" class="step-line"></div>
+                            <div id="step3Indicator" class="step-indicator pending">3</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الخطوة 1: معلومات الحجز -->
+                <div id="bookingFormSection">
+                    <div class="bg-blue-50 p-4 rounded-xl mb-6">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-info-circle text-blue-600 text-xl"></i>
+                            <div>
+                                <h4 class="font-bold text-gray-900">معلومات الرحلة المختارة</h4>
+                                <p id="selectedTourInfo" class="text-gray-600 text-sm">سيتم عرض تفاصيل الرحلة هنا</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form id="bookingForm" class="space-y-6">
+                        <input type="hidden" id="tourType">
+                        <input type="hidden" id="tourPrice">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2">
+                                    <i class="fas fa-user ml-2 text-blue-600"></i>
+                                    الاسم الكامل
+                                </label>
+                                <input type="text" id="fullName" required 
+                                       class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                                       placeholder="أدخل اسمك الكامل">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2">
+                                    <i class="fas fa-envelope ml-2 text-blue-600"></i>
+                                    البريد الإلكتروني
+                                </label>
+                                <input type="email" id="email" required 
+                                       class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                                       placeholder="example@domain.com">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">
+                                <i class="fas fa-phone ml-2 text-blue-600"></i>
+                                رقم الهاتف
+                            </label>
+                            <div class="phone-input-container">
+                                <input type="tel" id="phone" required 
+                                       class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                                       placeholder="XXXXXXXXXX">
+                                <div class="phone-prefix">
+                                    <select id="countryCode" class="bg-transparent border-none focus:outline-none">
+                                        <option value="+964">🇮🇶 +964</option>
+                                        <option value="+971">🇦🇪 +971</option>
+                                        <option value="+966">🇸🇦 +966</option>
+                                        <option value="+965">🇰🇼 +965</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-2">سيتم إرسال رمز التحقق إلى هذا الرقم</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2">
+                                    <i class="fas fa-calendar-day ml-2 text-blue-600"></i>
+                                    تاريخ الرحلة
+                                </label>
+                                <input type="date" id="tourDate" required 
+                                       class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 font-semibold mb-2">
+                                    <i class="fas fa-users ml-2 text-blue-600"></i>
+                                    عدد الأشخاص
+                                </label>
+                                <select id="numberOfPeople" required 
+                                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all">
+                                    <option value="1">1 شخص</option>
+                                    <option value="2">2 أشخاص</option>
+                                    <option value="3">3 أشخاص</option>
+                                    <option value="4">4 أشخاص</option>
+                                    <option value="5">5 أشخاص</option>
+                                    <option value="6">6 أشخاص</option>
+                                    <option value="7">7 أشخاص</option>
+                                    <option value="8">8 أشخاص</option>
+                                    <option value="9">9 أشخاص</option>
+                                    <option value="10">10 أشخاص</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">
+                                <i class="fas fa-clock ml-2 text-blue-600"></i>
+                                مدة الرحلة
+                            </label>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <label class="flex items-center p-4 border border-gray-300 rounded-lg hover:bg-blue-50 cursor-pointer transition-all">
+                                    <input type="radio" name="duration" value="نصف يوم" checked class="ml-2">
+                                    <div class="flex-1">
+                                        <div class="font-medium text-gray-900">نصف يوم</div>
+                                        <div class="text-sm text-gray-600">(4 ساعات)</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-4 border border-gray-300 rounded-lg hover:bg-blue-50 cursor-pointer transition-all">
+                                    <input type="radio" name="duration" value="يوم كامل" class="ml-2">
+                                    <div class="flex-1">
+                                        <div class="font-medium text-gray-900">يوم كامل</div>
+                                        <div class="text-sm text-gray-600">(8 ساعات)</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-4 border border-gray-300 rounded-lg hover:bg-blue-50 cursor-pointer transition-all">
+                                    <input type="radio" name="duration" value="يومين" class="ml-2">
+                                    <div class="flex-1">
+                                        <div class="font-medium text-gray-900">يومين</div>
+                                        <div class="text-sm text-gray-600">(حزم خاصة)</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">
+                                <i class="fas fa-comment-alt ml-2 text-blue-600"></i>
+                                ملاحظات إضافية (اختياري)
+                            </label>
+                            <textarea id="notes" rows="3" 
+                                      class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                                      placeholder="أي متطلبات خاصة، احتياجات طبية، أو أسئلة..."></textarea>
+                        </div>
+
+                        <div class="flex gap-4 pt-4">
+                            <button type="button" id="cancelBookingBtn" class="btn-secondary flex-1">
+                                <i class="fas fa-times mr-2"></i> إلغاء
+                            </button>
+                            <button type="submit" id="nextToOtpBtn" class="btn-primary flex-1">
+                                <i class="fas fa-arrow-left mr-2"></i> التالي: تأكيد الهاتف
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- الخطوة 2: تأكيد الهاتف -->
+                <div id="otpStepSection" class="space-y-6 hidden">
+                    <div class="text-center">
+                        <div class="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-4xl mx-auto mb-4">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <h4 class="text-2xl font-bold text-gray-900 mb-2">تأكيد رقم الهاتف</h4>
+                        <p class="text-gray-600">
+                            تم إرسال رمز تأكيد مكون من 6 أرقام إلى الهاتف
+                        </p>
+                        <div id="phoneToVerify" class="font-bold text-lg mt-2"></div>
+                    </div>
+
+                    <div class="text-center">
+                        <!-- عرض OTP للنسخ -->
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6 relative">
+                            <p class="text-gray-700 mb-2">رمز التحقق:</p>
+                            <div class="flex items-center justify-center gap-2">
+                                <code id="generatedOTP" class="text-2xl font-bold text-gray-900 bg-white px-4 py-2 rounded-lg"></code>
+                                <button id="copyOTP" class="copy-btn">
+                                    <i class="fas fa-copy mr-1"></i> نسخ
+                                </button>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-2">انسخ الرمز والصقه في الحقول أدناه</p>
+                        </div>
+                        
+                        <div class="flex justify-center gap-3 mb-8">
+                            <input type="text" maxlength="1" class="otp-input" data-index="1">
+                            <input type="text" maxlength="1" class="otp-input" data-index="2">
+                            <input type="text" maxlength="1" class="otp-input" data-index="3">
+                            <input type="text" maxlength="1" class="otp-input" data-index="4">
+                            <input type="text" maxlength="1" class="otp-input" data-index="5">
+                            <input type="text" maxlength="1" class="otp-input" data-index="6">
+                        </div>
+
+                        <div class="text-sm text-gray-600 mb-6">
+                            لم تستلم الرمز؟ 
+                            <button id="resendOtpBtn" class="text-blue-600 hover:text-blue-800 font-semibold">
+                                إعادة الإرسال
+                            </button>
+                            <span id="countdownTimer" class="mr-2 text-red-500 font-bold">(60)</span>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <button type="button" id="backToFormBtn" class="btn-secondary flex-1">
+                                <i class="fas fa-arrow-right mr-2"></i> رجوع
+                            </button>
+                            <button type="button" id="verifyOtpBtn" class="btn-primary flex-1">
+                                <i class="fas fa-check mr-2"></i> تأكيد الرمز
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الخطوة 3: التأكيد النهائي -->
+                <div id="confirmationStepSection" class="space-y-6 hidden">
+                    <div class="text-center">
+                        <div class="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-4xl mx-auto mb-4">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h4 class="text-2xl font-bold text-gray-900 mb-2">تم الحجز بنجاح!</h4>
+                        <p class="text-gray-600 mb-6">
+                            تم تسجيل طلب حجزك بنجاح. سنتواصل معك في أقرب وقت لتأكيد التفاصيل النهائية.
+                        </p>
+                        
+                        <div class="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-200">
+                            <h5 class="font-bold text-gray-900 mb-4 text-lg">تفاصيل الحجز</h5>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">رقم الحجز:</span>
+                                    <span id="bookingId" class="font-bold text-blue-600 text-lg"></span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">نوع الرحلة:</span>
+                                    <span id="confirmedTourType" class="font-bold"></span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">التاريخ:</span>
+                                    <span id="confirmedDate" class="font-bold"></span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">عدد الأشخاص:</span>
+                                    <span id="confirmedPeople" class="font-bold"></span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">المبلغ الإجمالي:</span>
+                                    <span id="confirmedPrice" class="font-bold text-green-600 text-xl"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 rounded-xl p-4 mb-6">
+                            <div class="flex items-start gap-3">
+                                <i class="fas fa-info-circle text-blue-600 text-xl mt-1"></i>
+                                <div>
+                                    <p class="text-gray-700 mb-1">
+                                        <i class="fas fa-envelope ml-2 text-blue-600"></i>
+                                        سيتم إرسال تفاصيل الحجز كاملة إلى بريدك الإلكتروني.
+                                    </p>
+                                    <p class="text-gray-700">
+                                        <i class="fas fa-phone ml-2 text-green-600"></i>
+                                        للاستفسار: <span class="font-semibold">07710111731+</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="button" id="newBookingBtn" class="btn-secondary flex-1">
+                            <i class="fas fa-plus mr-2"></i> حجز جديد
+                        </button>
+                        <button type="button" id="printBookingBtn" class="btn-primary flex-1">
+                            <i class="fas fa-print mr-2"></i> طباعة الحجز
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة عرض الحجوزات -->
+    <div id="bookingsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal-overlay">
+        <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[80vh] overflow-y-auto modal-animation bookings-modal">
+            <!-- رأس النافذة -->
+            <div class="sticky top-0 bg-white p-6 border-b border-gray-200 rounded-t-2xl flex justify-between items-center z-10">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-history ml-2 text-blue-600"></i>
+                    حجوزاتي السابقة
+                </h3>
+                <button id="closeBookingsModal" class="text-gray-400 hover:text-gray-600 text-2xl transition-all hover:scale-110">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- محتوى النافذة -->
+            <div class="p-6">
+                <div id="bookingsList" class="space-y-4">
+                    <!-- الحجوزات ستحمل هنا ديناميكياً -->
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-calendar-times text-4xl mb-4"></i>
+                        <p>لا توجد حجوزات سابقة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تذييل الصفحة -->
+    <div class="mt-12 pt-8 border-t border-gray-200">
+        <div class="flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0">
+                <h4 class="font-bold text-gray-900 mb-2">الدعم الفني</h4>
+                <p class="text-gray-600">
+                    <i class="fas fa-phone ml-2 text-green-600"></i>
+                    07710111731+
+                </p>
+                <p class="text-gray-600">
+                    <i class="fas fa-envelope ml-2 text-blue-600"></i>
+                    support@tourism-ninawa.gov.iq
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-gray-600">ساعات العمل: 8:00 صباحاً - 4:00 مساءً</span>
+                <div class="flex gap-2">
+                    <div class="w-3 h-3 rounded-full bg-green-500 pulse"></div>
+                    <span class="text-gray-600 text-sm">متصل الآن</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- منطقة الأزرار في الأسفل -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-4 px-4 shadow-lg">
+        <div class="container mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-lock ml-2 text-green-600"></i>
+                    نظام حجز آمن ومحمي
+                </div>
+                
+                <div class="flex gap-4">
+                    <button id="homeBtn" class="btn-secondary">
+                        <i class="fas fa-home mr-2"></i>
+                        الرئيسية
+                    </button>
+                    <button id="viewBookingsBtn" class="btn-primary">
+                        <i class="fas fa-history mr-2"></i>
+                        عرض الحجوزات
+                    </button>
+                    <button id="helpBtn" class="btn-secondary">
+                        <i class="fas fa-question-circle mr-2"></i>
+                        المساعدة
+                    </button>
+                </div>
+                
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-clock ml-2 text-blue-600"></i>
+                    تأكيد فوري
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // نظام حجز الرحلات المحسن
+        class EnhancedBookingSystem {
+            constructor() {
+                this.bookings = JSON.parse(localStorage.getItem('ninawa_enhanced_bookings') || '[]');
+                this.currentBooking = null;
+                this.otp = '';
+                this.countdownInterval = null;
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.setMinDate();
+                this.setupCountryCodes();
+            }
+
+            setupEventListeners() {
+                // استخدم event delegation لجميع الأزرار الديناميكية
+                document.addEventListener('click', (e) => {
+                    // زر حجز رحلة
+                    if (e.target.closest('.select-tour')) {
+                        const btn = e.target.closest('.select-tour');
+                        const tourType = btn.dataset.type;
+                        const price = btn.dataset.price;
+                        this.openBookingModal(tourType, price);
+                    }
+
+                    // زر إغلاق نافذة الحجز
+                    if (e.target.id === 'closeBookingModal' || e.target.closest('#closeBookingModal')) {
+                        this.closeBookingModal();
+                    }
+
+                    // زر إغلاق نافذة الحجوزات
+                    if (e.target.id === 'closeBookingsModal' || e.target.closest('#closeBookingsModal')) {
+                        this.closeBookingsModal();
+                    }
+
+                    // زر إلغاء في نموذج الحجز
+                    if (e.target.id === 'cancelBookingBtn' || e.target.closest('#cancelBookingBtn')) {
+                        this.closeBookingModal();
+                    }
+
+                    // زر الرجوع إلى الرئيسية
+                    if (e.target.id === 'homeBtn' || e.target.closest('#homeBtn')) {
+                        window.location.href = 'index.html';
+                    }
+
+                    // زر المساعدة
+                    if (e.target.id === 'helpBtn' || e.target.closest('#helpBtn')) {
+                        this.showHelp();
+                    }
+                });
+
+                // معالجة نموذج الحجز
+                document.getElementById('bookingForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitBookingForm();
+                });
+
+                // أحداث OTP
+                document.getElementById('verifyOtpBtn').addEventListener('click', () => this.verifyOTP());
+                document.getElementById('backToFormBtn').addEventListener('click', () => this.backToForm());
+                document.getElementById('resendOtpBtn').addEventListener('click', () => this.resendOTP());
+                document.getElementById('newBookingBtn').addEventListener('click', () => this.resetForm());
+                document.getElementById('printBookingBtn').addEventListener('click', () => this.printBooking());
+                document.getElementById('copyOTP').addEventListener('click', () => this.copyOTPToClipboard());
+
+                // زر عرض الحجوزات
+                document.getElementById('viewBookingsBtn').addEventListener('click', () => this.showBookings());
+
+                // إدخال OTP
+                this.setupOTPInputs();
+
+                // إغلاق النوافذ بالنقر خارجها
+                document.getElementById('bookingModal').addEventListener('click', (e) => {
+                    if (e.target.id === 'bookingModal') {
+                        this.closeBookingModal();
+                    }
+                });
+
+                document.getElementById('bookingsModal').addEventListener('click', (e) => {
+                    if (e.target.id === 'bookingsModal') {
+                        this.closeBookingsModal();
+                    }
+                });
+            }
+
+            setupOTPInputs() {
+                const inputs = document.querySelectorAll('.otp-input');
+                inputs.forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const value = e.target.value;
+                        const index = parseInt(e.target.dataset.index);
+                        
+                        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                        
+                        if (value.length === 1 && index < 6) {
+                            inputs[index].focus();
+                            e.target.classList.add('filled');
+                        }
+                        
+                        if (value === '') {
+                            e.target.classList.remove('filled');
+                        }
+                    });
+                    
+                    input.addEventListener('keydown', (e) => {
+                        const index = parseInt(e.target.dataset.index);
+                        if (e.key === 'Backspace' && e.target.value === '' && index > 1) {
+                            inputs[index - 2].focus();
+                            inputs[index - 2].classList.remove('filled');
+                        }
+                    });
+                    
+                    input.addEventListener('paste', (e) => {
+                        e.preventDefault();
+                        const pastedData = e.clipboardData.getData('text').slice(0, 6);
+                        for (let i = 0; i < pastedData.length; i++) {
+                            if (i < 6) {
+                                inputs[i].value = pastedData[i];
+                                inputs[i].classList.add('filled');
+                            }
+                        }
+                        if (pastedData.length === 6) {
+                            inputs[5].focus();
+                        } else {
+                            inputs[pastedData.length].focus();
+                        }
+                    });
+                });
+            }
+
+            setupCountryCodes() {
+                document.getElementById('countryCode').value = '+964';
+            }
+
+            setMinDate() {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const tomorrowStr = tomorrow.toISOString().split('T')[0];
+                document.getElementById('tourDate').min = tomorrowStr;
+                document.getElementById('tourDate').value = tomorrowStr;
+            }
+
+            openBookingModal(tourType = '', price = '') {
+                this.currentBooking = {
+                    tourType: tourType,
+                    basePrice: parseInt(price) || 50000
+                };
+                
+                const tourInfo = {
+                    'تاريخية': { name: 'الجولة التاريخية', price: '75,000 دينار', color: 'blue' },
+                    'دينية': { name: 'الجولة الدينية', price: '60,000 دينار', color: 'green' },
+                    'طبيعية': { name: 'الجولة الطبيعية', price: '50,000 دينار', color: 'purple' }
+                };
+                
+                const info = tourInfo[tourType] || { name: 'رحلة سياحية', price: '50,000 دينار', color: 'blue' };
+                document.getElementById('selectedTourInfo').innerHTML = `
+                    <span class="font-semibold">${info.name}</span> - 
+                    <span class="text-${info.color}-600 font-bold">${info.price} / يوم</span>
+                `;
+                
+                document.getElementById('tourType').value = tourType;
+                document.getElementById('tourPrice').value = price;
+                
+                this.resetModalSteps();
+                
+                const modal = document.getElementById('bookingModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+                
+                // تمرير المحتوى إلى الأعلى عند فتح النافذة
+                setTimeout(() => {
+                    const modalContent = modal.querySelector('.modal-content');
+                    if (modalContent) {
+                        modalContent.scrollTop = 0;
+                    }
+                }, 50);
+            }
+
+            closeBookingModal() {
+                const modal = document.getElementById('bookingModal');
+                modal.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex', 'fade-out');
+                    document.body.style.overflow = 'auto';
+                    this.resetModalSteps();
+                }, 300);
+            }
+
+            closeBookingsModal() {
+                const modal = document.getElementById('bookingsModal');
+                modal.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex', 'fade-out');
+                }, 300);
+            }
+
+            resetModalSteps() {
+                document.getElementById('bookingFormSection').classList.remove('hidden');
+                document.getElementById('otpStepSection').classList.add('hidden');
+                document.getElementById('confirmationStepSection').classList.add('hidden');
+                
+                document.querySelectorAll('.otp-input').forEach(input => {
+                    input.value = '';
+                    input.classList.remove('filled');
+                });
+                
+                if (this.countdownInterval) {
+                    clearInterval(this.countdownInterval);
+                }
+                
+                this.updateStepIndicators(1);
+                
+                // إعادة تعيين النموذج
+                if (document.getElementById('bookingForm')) {
+                    document.getElementById('bookingForm').reset();
+                    document.getElementById('tourDate').min = this.getTomorrowDate();
+                    document.getElementById('tourDate').value = this.getTomorrowDate();
+                }
+            }
+
+            getTomorrowDate() {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                return tomorrow.toISOString().split('T')[0];
+            }
+
+            updateStepIndicators(step) {
+                const steps = [
+                    { indicator: 'step1Indicator', line: 'step1Line' },
+                    { indicator: 'step2Indicator', line: 'step2Line' },
+                    { indicator: 'step3Indicator', line: null }
+                ];
+                
+                steps.forEach((stepConfig, index) => {
+                    const indicator = document.getElementById(stepConfig.indicator);
+                    indicator.classList.remove('active', 'completed', 'pending');
+                    
+                    if (index + 1 < step) {
+                        indicator.classList.add('completed');
+                        indicator.innerHTML = '<i class="fas fa-check"></i>';
+                    } else if (index + 1 === step) {
+                        indicator.classList.add('active');
+                        indicator.innerHTML = index + 1;
+                    } else {
+                        indicator.classList.add('pending');
+                        indicator.innerHTML = index + 1;
+                    }
+                    
+                    if (stepConfig.line) {
+                        const line = document.getElementById(stepConfig.line);
+                        line.classList.remove('active');
+                        if (index + 1 < step) {
+                            line.classList.add('active');
+                        }
+                    }
+                });
+            }
+
+            submitBookingForm() {
+                if (!this.validateForm()) {
+                    return;
+                }
+
+                const duration = document.querySelector('input[name="duration"]:checked').value;
+                const numberOfPeople = parseInt(document.getElementById('numberOfPeople').value);
+                
+                let totalPrice = this.currentBooking.basePrice;
+                if (duration === 'يوم كامل') totalPrice *= 1.5;
+                if (duration === 'يومين') totalPrice *= 2;
+                if (numberOfPeople > 6) totalPrice *= 1.3;
+
+                this.currentBooking = {
+                    ...this.currentBooking,
+                    id: 'NIN-' + Date.now() + '-' + Math.random().toString(36).substr(2, 3).toUpperCase(),
+                    fullName: document.getElementById('fullName').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    phone: document.getElementById('countryCode').value + ' ' + document.getElementById('phone').value.trim(),
+                    tourDate: document.getElementById('tourDate').value,
+                    numberOfPeople: numberOfPeople,
+                    duration: duration,
+                    totalPrice: totalPrice,
+                    notes: document.getElementById('notes').value.trim(),
+                    status: 'معلق',
+                    createdAt: new Date().toLocaleString('ar-IQ'),
+                    verified: false
+                };
+
+                document.getElementById('bookingFormSection').classList.add('hidden');
+                document.getElementById('otpStepSection').classList.remove('hidden');
+                document.getElementById('phoneToVerify').textContent = this.currentBooking.phone;
+                
+                this.updateStepIndicators(2);
+                this.sendOTP();
+            }
+
+            validateForm() {
+                const name = document.getElementById('fullName').value.trim();
+                const email = document.getElementById('email').value.trim();
+                const phone = document.getElementById('phone').value.trim();
+                
+                if (name.length < 3) {
+                    this.showNotification('الرجاء إدخال اسم صحيح (3 أحرف على الأقل)', 'error');
+                    return false;
+                }
+                
+                if (!this.validateEmail(email)) {
+                    this.showNotification('الرجاء إدخال بريد إلكتروني صحيح', 'error');
+                    return false;
+                }
+                
+                if (!this.validatePhone(phone)) {
+                    this.showNotification('الرجاء إدخال رقم هاتف صحيح', 'error');
+                    return false;
+                }
+                
+                return true;
+            }
+
+            validateEmail(email) {
+                const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                return re.test(email);
+            }
+
+            validatePhone(phone) {
+                const re = /^[0-9]+$/;
+                return re.test(phone) && phone.length >= 8;
+            }
+
+            sendOTP() {
+                this.otp = Math.floor(100000 + Math.random() * 900000).toString();
+                document.getElementById('generatedOTP').textContent = this.otp;
+                
+                this.showNotification('تم إنشاء رمز التحقق. يمكنك نسخه ولصقه في الحقول أعلاه', 'info');
+                this.startCountdown();
+            }
+
+            startCountdown() {
+                let timeLeft = 60;
+                const countdownElement = document.getElementById('countdownTimer');
+                const resendButton = document.getElementById('resendOtpBtn');
+                
+                resendButton.disabled = true;
+                resendButton.classList.add('opacity-50');
+                
+                this.countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    countdownElement.textContent = `(${timeLeft})`;
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(this.countdownInterval);
+                        resendButton.disabled = false;
+                        resendButton.classList.remove('opacity-50');
+                        countdownElement.textContent = '';
+                    }
+                }, 1000);
+            }
+
+            copyOTPToClipboard() {
+                navigator.clipboard.writeText(this.otp).then(() => {
+                    const copyBtn = document.getElementById('copyOTP');
+                    const originalText = copyBtn.innerHTML;
+                    copyBtn.innerHTML = '<i class="fas fa-check mr-1"></i> تم النسخ!';
+                    copyBtn.style.background = '#10b981';
+                    
+                    setTimeout(() => {
+                        copyBtn.innerHTML = originalText;
+                        copyBtn.style.background = '';
+                    }, 2000);
+                    
+                    this.showNotification('تم نسخ رمز التحقق إلى الحافظة', 'success');
+                });
+            }
+
+            verifyOTP() {
+                let enteredOtp = '';
+                document.querySelectorAll('.otp-input').forEach(input => {
+                    enteredOtp += input.value;
+                });
+
+                if (enteredOtp === this.otp) {
+                    this.currentBooking.verified = true;
+                    this.finalizeBooking();
+                } else {
+                    this.showNotification('رمز التأكيد غير صحيح. يرجى التحقق والمحاولة مرة أخرى', 'error');
+                    
+                    document.querySelectorAll('.otp-input').forEach(input => {
+                        if (input.value) {
+                            input.classList.add('border-red-500');
+                            setTimeout(() => input.classList.remove('border-red-500'), 1000);
+                        }
+                    });
+                }
+            }
+
+            finalizeBooking() {
+                this.bookings.push(this.currentBooking);
+                localStorage.setItem('ninawa_enhanced_bookings', JSON.stringify(this.bookings));
+                
+                this.updateStepIndicators(3);
+                
+                document.getElementById('otpStepSection').classList.add('hidden');
+                document.getElementById('confirmationStepSection').classList.remove('hidden');
+                
+                document.getElementById('bookingId').textContent = this.currentBooking.id;
+                document.getElementById('confirmedTourType').textContent = this.currentBooking.tourType;
+                document.getElementById('confirmedDate').textContent = this.currentBooking.tourDate;
+                document.getElementById('confirmedPeople').textContent = this.currentBooking.numberOfPeople + ' أشخاص';
+                document.getElementById('confirmedPrice').textContent = this.currentBooking.totalPrice.toLocaleString() + ' دينار عراقي';
+                
+                sessionStorage.removeItem('booking_otp');
+                
+                if (this.countdownInterval) {
+                    clearInterval(this.countdownInterval);
+                }
+                
+                this.showNotification('تم تأكيد حجزك بنجاح!', 'success');
+            }
+
+            backToForm() {
+                this.updateStepIndicators(1);
+                document.getElementById('otpStepSection').classList.add('hidden');
+                document.getElementById('bookingFormSection').classList.remove('hidden');
+            }
+
+            resendOTP() {
+                this.sendOTP();
+                this.showNotification('تم إعادة إرسال رمز التحقق', 'info');
+            }
+
+            resetForm() {
+                this.closeBookingModal();
+                setTimeout(() => {
+                    this.showNotification('يمكنك الآن اختيار رحلة جديدة', 'info');
+                }, 300);
+            }
+
+            printBooking() {
+                const printContent = `
+                    <html dir="rtl">
+                    <head>
+                        <title>إشعار حجز رحلة سياحية - ${this.currentBooking.id}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 20px; text-align: right; direction: rtl; }
+                            .header { border-bottom: 2px solid #1e40af; padding-bottom: 10px; margin-bottom: 20px; }
+                            .header h1 { color: #1e40af; margin: 0; }
+                            .details { margin: 20px 0; }
+                            .details p { margin: 10px 0; }
+                            .footer { border-top: 1px dashed #ccc; padding-top: 20px; margin-top: 40px; font-size: 12px; color: #666; }
+                            .highlight { font-weight: bold; color: #1e40af; }
+                            .success { color: #10b981; font-weight: bold; }
+                            .note { background: #f8fafc; padding: 10px; border-radius: 5px; margin: 10px 0; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <h1>🔖 إشعار حجز رحلة سياحية</h1>
+                            <p>وزارة السياحة العراقية - محافظة نينوى</p>
+                        </div>
+                        <div class="details">
+                            <p><span class="highlight">رقم الحجز:</span> ${this.currentBooking.id}</p>
+                            <p><span class="highlight">نوع الرحلة:</span> ${this.currentBooking.tourType}</p>
+                            <p><span class="highlight">الاسم:</span> ${this.currentBooking.fullName}</p>
+                            <p><span class="highlight">البريد الإلكتروني:</span> ${this.currentBooking.email}</p>
+                            <p><span class="highlight">رقم الهاتف:</span> ${this.currentBooking.phone}</p>
+                            <p><span class="highlight">تاريخ الرحلة:</span> ${this.currentBooking.tourDate}</p>
+                            <p><span class="highlight">عدد الأشخاص:</span> ${this.currentBooking.numberOfPeople}</p>
+                            <p><span class="highlight">المدة:</span> ${this.currentBooking.duration}</p>
+                            <p><span class="success">المبلغ الإجمالي:</span> ${this.currentBooking.totalPrice.toLocaleString()} دينار عراقي</p>
+                            <p><span class="highlight">حالة الحجز:</span> ${this.currentBooking.status}</p>
+                            <p><span class="highlight">تاريخ الإنشاء:</span> ${this.currentBooking.createdAt}</p>
+                            <div class="note">
+                                <p><strong>ملاحظة:</strong> ${this.currentBooking.notes || 'لا توجد ملاحظات'}</p>
+                            </div>
+                        </div>
+                        <div class="footer">
+                            <p>هذا الإشعار صادر عن نظام حجز الرحلات السياحية - محافظة نينوى</p>
+                            <p>📍 العنوان: شارع النجفي، الموصل، نينوى</p>
+                            <p>📞 للاستفسار: 07710111731+ | ✉️ info@tourism-ninawa.gov.iq</p>
+                            <p>⏰ ساعات العمل: 8:00 صباحاً - 4:00 مساءً (من السبت إلى الخميس)</p>
+                            <p>🔒 حالة الحجز: ${this.currentBooking.verified ? 'تم التحقق من الهاتف ✓' : 'بإنتظار التحقق'}</p>
+                        </div>
+                    </body>
+                    </html>
+                `;
+                
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+            }
+
+            showBookings() {
+                const bookings = this.bookings;
+                const bookingsList = document.getElementById('bookingsList');
+                
+                if (bookings.length === 0) {
+                    bookingsList.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-calendar-times text-4xl mb-4"></i>
+                            <p class="text-lg mb-4">لا توجد حجوزات سابقة</p>
+                            <button class="btn-primary" onclick="bookingSystem.closeBookingsModal(); bookingSystem.openBookingModal();">
+                                <i class="fas fa-plus mr-2"></i> احجز رحلة جديدة
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    bookingsList.innerHTML = '';
+                    
+                    // عكس الترتيب لعرض الأحدث أولاً
+                    bookings.slice().reverse().forEach(booking => {
+                        const statusClass = booking.status === 'مؤكد' ? 'status-confirmed' : 
+                                          booking.status === 'ملغى' ? 'status-cancelled' : 'status-pending';
+                        
+                        const bookingItem = document.createElement('div');
+                        bookingItem.className = 'booking-item bg-white rounded-xl border border-gray-200 p-6';
+                        bookingItem.innerHTML = `
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h4 class="font-bold text-lg text-gray-900 mb-1">${booking.tourType}</h4>
+                                    <p class="text-gray-600 text-sm">رقم الحجز: <span class="font-semibold">${booking.id}</span></p>
+                                </div>
+                                <span class="${statusClass} status-badge">${booking.status}</span>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-user text-gray-400"></i>
+                                    <span>${booking.fullName}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-calendar-day text-gray-400"></i>
+                                    <span>${booking.tourDate}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-users text-gray-400"></i>
+                                    <span>${booking.numberOfPeople} أشخاص</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-clock text-gray-400"></i>
+                                    <span>${booking.duration}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <span class="text-xl font-bold text-green-600">${booking.totalPrice.toLocaleString()}</span>
+                                    <span class="text-gray-600"> دينار</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="bookingSystem.editBooking('${booking.id}')" 
+                                            class="btn-warning py-2 px-4 text-sm">
+                                        <i class="fas fa-edit mr-1"></i> تعديل
+                                    </button>
+                                    <button onclick="bookingSystem.cancelBooking('${booking.id}')" 
+                                            class="btn-danger py-2 px-4 text-sm">
+                                        <i class="fas fa-trash-alt mr-1"></i> حذف
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            ${booking.notes ? `
+                                <div class="mt-4 pt-4 border-t border-gray-100">
+                                    <p class="text-gray-600 text-sm"><i class="fas fa-sticky-note ml-2"></i> ${booking.notes}</p>
+                                </div>
+                            ` : ''}
+                        `;
+                        
+                        bookingsList.appendChild(bookingItem);
+                    });
+                }
+                
+                const modal = document.getElementById('bookingsModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+
+            editBooking(bookingId) {
+                const booking = this.bookings.find(b => b.id === bookingId);
+                if (!booking) return;
+                
+                this.closeBookingsModal();
+                
+                setTimeout(() => {
+                    this.openBookingModal(booking.tourType, booking.basePrice);
+                    
+                    // تعبئة البيانات
+                    setTimeout(() => {
+                        document.getElementById('fullName').value = booking.fullName;
+                        document.getElementById('email').value = booking.email;
+                        document.getElementById('phone').value = booking.phone.split(' ')[1];
+                        document.getElementById('tourDate').value = booking.tourDate;
+                        document.getElementById('numberOfPeople').value = booking.numberOfPeople;
+                        document.querySelector(`input[name="duration"][value="${booking.duration}"]`).checked = true;
+                        document.getElementById('notes').value = booking.notes || '';
+                        
+                        this.showNotification('يمكنك تعديل بيانات الحجز', 'info');
+                    }, 100);
+                }, 300);
+            }
+
+            cancelBooking(bookingId) {
+                if (confirm('هل أنت متأكد من حذف هذا الحجز؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                    const index = this.bookings.findIndex(b => b.id === bookingId);
+                    if (index !== -1) {
+                        this.bookings.splice(index, 1);
+                        localStorage.setItem('ninawa_enhanced_bookings', JSON.stringify(this.bookings));
+                        this.showBookings();
+                        this.showNotification('تم حذف الحجز بنجاح', 'success');
+                    }
+                }
+            }
+
+            showHelp() {
+                this.showNotification(`
+                    <div class="text-right">
+                        <h4 class="font-bold mb-2">🧭 دليل استخدام النظام:</h4>
+                        <ol class="list-decimal mr-4 space-y-1">
+                            <li>اختر نوع الرحلة المناسب</li>
+                            <li>املأ معلومات الحجز بدقة</li>
+                            <li>انسخ رمز التحقق والصقه في الحقول</li>
+                            <li>احفظ رقم الحجز للرجوع إليه</li>
+                            <li>يمكنك عرض وتعديل وحذف الحجوزات من زر "عرض الحجوزات"</li>
+                        </ol>
+                        <p class="mt-2">📞 للدعم الفني: 07710111731+</p>
+                    </div>
+                `, 'info', 10000);
+            }
+
+            showNotification(message, type = 'info', duration = 5000) {
+                const types = {
+                    'success': { bg: 'bg-green-50', text: 'text-green-800', border: 'border-green-200', icon: 'fa-check-circle' },
+                    'error': { bg: 'bg-red-50', text: 'text-red-800', border: 'border-red-200', icon: 'fa-exclamation-circle' },
+                    'info': { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200', icon: 'fa-info-circle' },
+                    'warning': { bg: 'bg-yellow-50', text: 'text-yellow-800', border: 'border-yellow-200', icon: 'fa-exclamation-triangle' }
+                };
+
+                const config = types[type] || types.info;
+                
+                const notification = document.createElement('div');
+                notification.className = `notification ${config.bg} ${config.text} ${config.border} border p-4 rounded-xl shadow-lg max-w-md mx-auto`;
+                notification.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <i class="fas ${config.icon} text-xl"></i>
+                        <div class="flex-1">${message}</div>
+                        <button onclick="this.parentElement.parentElement.remove()" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                
+                const existingNotifications = document.querySelectorAll('.notification');
+                existingNotifications.forEach(n => n.remove());
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.remove();
+                    }
+                }, duration);
+            }
+        }
+
+        // تهيئة النظام عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            window.bookingSystem = new EnhancedBookingSystem();
+        });
+    </script>
+</body>
+</html>

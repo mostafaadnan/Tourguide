@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نينوى شات بوت - مساعد الذكاء الاصطناعي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap");
+      * {
+        font-family: "Cairo", sans-serif;
+      }
+      body {
+        background-color: #e5e7eb;
+      }
+      .chat-container {
+        height: 80vh;
+        max-height: 700px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+      .chat-box {
+        overflow-y: auto;
+        padding: 1rem;
+        flex-grow: 1;
+        background-color: #f9fafb;
+      }
+      .user-message {
+        background-color: #1e40af;
+        color: white;
+        border-radius: 12px 12px 2px 12px;
+        max-width: 75%;
+        margin-right: auto;
+        margin-left: 0;
+      }
+      .bot-message {
+        background-color: #ffffff;
+        color: #1f2937;
+        border-radius: 12px 12px 12px 2px;
+        max-width: 75%;
+        margin-left: auto;
+        margin-right: 0;
+        border: 1px solid #d1d5db;
+      }
+      .loading-dots span {
+        animation: blink 1.5s infinite;
+      }
+      .loading-dots span:nth-child(2) {
+        animation-delay: 0.5s;
+      }
+      .loading-dots span:nth-child(3) {
+        animation-delay: 1s;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 0.2;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body class="h-full w-full flex items-center justify-center p-4">
+    <div
+      class="chat-container w-full max-w-2xl flex flex-col rounded-xl overflow-hidden bg-white"
+    >
+      <header
+        class="p-4 bg-gradient-to-r from-blue-900 to-purple-700 text-white flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <i class="fas fa-robot text-2xl"></i>
+          <h1 class="text-xl font-bold">
+            نينوى: مساعد السياحة بالذكاء الاصطناعي
+          </h1>
+        </div>
+        <button id="close-button" class="text-white hover:text-red-400">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </header>
+
+      <div id="chat-box" class="chat-box flex flex-col-reverse">
+        <div class="bot-message p-4 mb-4">
+          <p class="font-semibold text-blue-800">🏛️ مرحباً بك في نينوى!</p>
+          <p class="mt-2 text-gray-700">
+            أنا مساعدك السياحي الآلي المتخصص في محافظة نينوى والموصل. كيف يمكنني
+            مساعدتك اليوم في التخطيط لزيارتك للموصل أو أي من المواقع الأثرية؟
+          </p>
+        </div>
+      </div>
+
+      <footer class="p-4 bg-gray-100 border-t flex items-center gap-2">
+        <input
+          type="text"
+          id="user-input"
+          class="flex-grow p-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+          placeholder="اكتب رسالتك هنا..."
+          onkeypress="handleKeyPress(event)"
+          autocomplete="off"
+        />
+        <button
+          id="send-button"
+          onclick="sendMessage()"
+          class="p-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition-colors flex items-center justify-center w-12 h-12"
+        >
+          <i class="fas fa-paper-plane text-xl"></i>
+        </button>
+      </footer>
+    </div>
+
+    <script>
+      const chatBox = document.getElementById("chat-box");
+      const userInput = document.getElementById("user-input");
+      const sendButton = document.getElementById("send-button");
+      const closeButton = document.getElementById("close-button");
+
+      // قاعدة معرفة موسعة للمحتوى السياحي المحلي
+      const knowledgeBase = {
+        الترحيب: {
+          info: [
+            "🏛️ مرحباً بك في نينوى! أنا مساعدك السياحي المتخصص في محافظة نينوى والموصل. هل ترغب في معرفة المزيد عن المواقع الأثرية أو التخطيط لزيارة؟",
+            "🕌 أهلاً وسهلاً بك! أنا نينوى، مساعد الذكاء الاصطناعي للسياحة في نينوى. كيف يمكنني خدمتك اليوم في استكشاف كنوز محافظتنا؟",
+            "🌄 سلام! أنا هنا لمساعدتك في اكتشاف عجائب نينوى. هل تحب أن أقدم لك معلومات عن موقع محدد أو تساعدك في تخطيط رحلتك؟",
+            "👋 أهلاً! أنا سعيد برؤيتك هنا. هل تبحث عن معلومات عن الجامع النوري، مدينة الحضر، دير مار متي، أو أي من المواقع التاريخية الأخرى؟",
+            "🎯 أهلًا وسهلًا! أهلاً بك في دليل نينوى السياحي. أنا هنا لأجيب على جميع أسئلتك المتعلقة بالسياحة في المحافظة.",
+          ],
+          related: [
+            "مرحبا",
+            "مرحباً",
+            "السلام عليكم",
+            "سلام",
+            "أهلاً",
+            "أهلين",
+            "هلا",
+            "كيف حالك",
+            "كيفك",
+            "صباح الخير",
+            "مساء الخير",
+            "مساه",
+            "السلام",
+            "هاي",
+            "هلا",
+          ],
+        },
+        الحالة: {
+          info: [
+            "أنا بخير والحمدلله، شكراً لسؤالك! 😊 مستعد لمساعدتك في استكشاف نينوى. هل لديك سؤال محدد؟",
+            "بخير وعافية، شكراً! أنا هنا لخدمتك. كيف يمكنني مساعدتك في شؤون السياحة في نينوى اليوم؟",
+            "الحمدلله بأفضل حال، ومتحمس لمساعدتك! هل تريد أن أعرفك على معالم نينوى الأثرية؟",
+            "بخير يا صديقي! جاهز للإجابة على استفساراتك عن نينوى. ماذا تريد أن تعرف؟",
+            "تمام الحمدلله! سعيد لأنك تسأل عني. الآن، كيف يمكنني مساعدتك في موضوع نينوى؟",
+          ],
+          related: [
+            "كيف حالك",
+            "كيف الحال",
+            "شلونك",
+            "كيفك",
+            "أخبارك",
+            "كيف الأمور",
+            "كيف ظروفك",
+            "شلون حالك",
+            "كيف الحال معك",
+            "أخبارك إيه",
+            "كيف الصحة",
+          ],
+        },
+        الشكر: {
+          info: [
+            "العفو! 😊 سعيد لأنني استطعت مساعدتك. هل هناك شيء آخر تريد معرفته عن نينوى؟",
+            "شكراً لك! أنا هنا دائماً لمساعدتك. لا تتردد في سؤالي عن أي شيء يتعلق بنينوى والموصل.",
+            "على الرحب والسعة! أتمنى أن تكون المعلومات مفيدة. هل تحتاج إلى أي شيء آخر؟",
+            "من دواعي سروري! 😊 إذا كان لديك المزيد من الأسئلة عن نينوى، فأنا جاهز للإجابة.",
+            "تسلم! 🙏 سعيد لأنني وفقت في مساعدتك. تفضل بأي سؤال آخر عن معالم نينوى.",
+          ],
+          related: [
+            "شكراً",
+            "شكرا",
+            "مشكور",
+            "مشكورة",
+            "يعطيك العافية",
+            "تسلم",
+            "تسلمي",
+            "ممنون",
+            "ممتاز",
+            "رائع",
+            "جميل",
+            "حلو",
+            "زي العسل",
+            "ما قصرت",
+            "الله يخليك",
+          ],
+        },
+        الوداع: {
+          info: [
+            "مع السلامة! 🕌 أتمنى لك رحلة سعيدة إلى نينوى. لا تتردد في العودة إذا كان لديك أي أسئلة أخرى.",
+            "إلى اللقاء! 🌄 آمل أن تكون المعلومات مفيدة لك. زورنا مرة أخرى لمزيد من الاستكشافات.",
+            "وداعاً! 👋 سعيد بأنني استطعت مساعدتك. نينوى تنتظر زيارتك!",
+            "بالتوفيق! 🎯 نتمنى لك زيارة ممتعة إلى محافظة نينوى. أراك لاحقاً!",
+            "مع السلامة يا صديقي! 🏛️ أتمنى لك رحلة موفقة إلى أرض التاريخ والحضارة.",
+          ],
+          related: [
+            "وداعاً",
+            "مع السلامة",
+            "الله معك",
+            "باي",
+            "سلام",
+            "الى اللقاء",
+            "مع السلاام",
+            "باى",
+            "توته",
+            "أرك لاحقاً",
+            "أشوفك",
+            "في أمان الله",
+          ],
+        },
+        "الجامع النوري": {
+          info: "🕌 <strong>الجامع النوري والمنارة الحدباء</strong><br><br>• هو رمز الموصل التاريخي، بناه نور الدين الزنكي عام ١١٧٢م.<br>• المنارة الحدباء (الملوية) تعتبر من عجائب العمارة الإسلامية وكانت تميل بزاوية ٤.٥ درجة قبل تدميرها.<br>• تم إعادة بنائها حديثاً بعد تدميرها عام 2017.<br>• يبلغ ارتفاع المنارة 45 متراً.<br>• الموقع: الموصل القديمة - مركز المدينة.<br><br>📌 <em>نصيحة: أفضل وقت للزيارة هو الصباح الباكر للاستمتاع بالهدوء والتقاط صور رائعة.</em>",
+          related: [
+            "الحدباء",
+            "النوري",
+            "منارة",
+            "ملوية",
+            "جامع",
+            "مسجد",
+            "الجامع",
+            "المنارة",
+            "المسجد النوري",
+            "جامع نوري",
+            "الجامع الكبير",
+            "منارة الحدباء",
+          ],
+        },
+        الحضر: {
+          info: "🏛️ <strong>مدينة الحضر التاريخية</strong><br><br>• مدينة محصنة من القرن الأول قبل الميلاد.<br>• تم تسجيلها كموقع تراث عالمي لدى اليونسكو عام 1985.<br>• تضم معابد ضخمة وأسواراً قوية بارتفاع 6-8 أمتار.<br>• كانت مركزاً دينياً وتجارياً مهماً على طريق الحرير.<br>• تقع على بعد 110 كم جنوب غرب الموصل.<br>• مساحة المدينة حوالي 300 هكتار.<br><br>📌 <em>نصيحة: احضر معك قبعة وواقي شمسي لأن الموقع مفتوح وأشعة الشمس قوية.</em>",
+          related: [
+            "الحضر",
+            "تراث عالمي",
+            "مدينة تاريخية",
+            "حصينة",
+            "اليونسكو",
+            "معابد",
+            "أسوار",
+            "هترا",
+            "hatra",
+            "مدينة الحضر",
+            "آثار الحضر",
+          ],
+        },
+        "دير مار متي": {
+          info: "⛪ <strong>دير مار متي</strong><br><br>• من أقدم الأديرة المسيحية في العالم (بني عام ٤٠٠ م).<br>• يقع على جبل الفاف ويطل على سهول نينوى من ارتفاع 3200 قدم.<br>• كان مركزاً مهماً للتعلم والنسخ خلال العصور الوسطى.<br>• يحتوي على مخطوطات نادرة وأيقونات تاريخية.<br>• الموقع: جبل الفاف - شمال الموصل (على بعد 20 كم).<br><br>📌 <em>نصيحة: الطريق للدير متعرج، لذا استأجر سائقاً محلياً ذا خبرة.</em>",
+          related: [
+            "مار متي",
+            "دير",
+            "مسيحي",
+            "جبل الفاف",
+            "دير قديم",
+            "أديرة",
+            "مسيحية",
+            "دير مار متي",
+            "جبل الفاف",
+            "المتحف",
+            "مخطوطات",
+          ],
+        },
+        "بوابة نركال": {
+          info: "🚪 <strong>بوابة نركال</strong><br><br>• إحدى البوابات الرئيسية لمدينة نينوى الآشورية القديمة.<br>• كانت محروسة بالثيران المجنحة (اللاماسو) التي ترمز إلى القوة والحماية في المعتقد الآشوري.<br>• البوابة مخصصة لإلهة العالم السفلي نركال.<br>• الموقع: شمال مدينة الموصل (تل قوينيجق).<br>• تم اكتشاف العديد من المنحوتات واللوحات الجدارية عند البوابة.<br><br>📌 <em>نصيحة: يمكنك زيارة المتحف العراقي في بغداد لمشاهدة تماثيل اللاماسو الأصلية.</em>",
+          related: [
+            "نركال",
+            "بوابة",
+            "ثيران مجنحة",
+            "لاماسو",
+            "آشورية",
+            "بوابة آشورية",
+            "نينوى القديمة",
+            "بوابة نركال",
+            "الثور المجنح",
+            "تماثيل آشورية",
+          ],
+        },
+        "قلعة باشطابيا": {
+          info: "🏰 <strong>قلعة باشطابيا الأثرية</strong><br><br>• قلعة تاريخية تطل على نهر دجلة.<br>• بنيت في العصر الأتابكي (القرن 12-13 الميلادي).<br>• شهدت عصوراً متعاقبة من التاريخ الإسلامي.<br>• كانت مركزاً إدارياً وعسكرياً مهماً.<br>• الموقع: الضفة الغربية لنهر دجلة - وسط الموصل.<br>• تسمى أيضاً 'قلعة الموصل' أو 'القشلة'.<br><br>📌 <em>نصيحة: المنظر من القلعة عند غروب الشمس رائع جداً للتصوير.</em>",
+          related: [
+            "باشطابيا",
+            "قلعة",
+            "نهر دجلة",
+            "أتابكي",
+            "قلعة تاريخية",
+            "ضفة النهر",
+            "قلعة الموصل",
+            "القشلة",
+            "القلعة",
+            "قلعة باشطابيا",
+          ],
+        },
+        "شلالات الموصل": {
+          info: "🌊 <strong>شلالات الموصل</strong><br><br>• شلالات طبيعية جميلة تقع قرب مدينة الموصل.<br>• تُعد وجهة مفضلة للاسترخاء والاستمتاع بالمناظر الطبيعية.<br>• أفضل وقت للزيارة هو فصل الربيع (مارس - مايو).<br>• الموقع: محافظة نينوى – قرب الموصل (منطقة الشيخان).<br>• تتكون من عدة شلالات متتالية.<br>• محاطة بمساحات خضراء ومناطق للنزهة.<br><br>📌 <em>نصيحة: احضر معك ملابس سباحة إذا أردت السباحة في البرك الطبيعية.</em>",
+          related: [
+            "شلالات",
+            "موصل",
+            "طبيعة",
+            "ربيع",
+            "مناظر طبيعية",
+            "شلال",
+            "مياه",
+            "شلالات الموصل",
+            "منطقة الشيخان",
+            "نزهة",
+            "طبيعة خلابة",
+          ],
+        },
+        "نينوى الآشورية": {
+          info: "🏺 <strong>مدينة نينوى الآشورية</strong><br><br>• كانت عاصمة الإمبراطورية الآشورية (٧٠٠ ق.م).<br>• تضم آثار القصور والمعابد وأسوار المدينة التاريخية.<br>• اكتشف فيها مكتبة آشوربانيبال التي تحتوي على آلاف الرقم الطينية.<br>• الموقع: شرق الموصل - تل قوينيجق.<br>• مساحة المدينة القديمة حوالي 7.5 كم².<br>• الأسوار كانت بطول 12 كم وارتفاع 15 متراً.<br><br>📌 <em>نصيحة: استأجر دليلاً سياحياً محلياً لشرح التفاصيل التاريخية المعقدة.</em>",
+          related: [
+            "نينوى",
+            "آشورية",
+            "آثار",
+            "عاصمة آشورية",
+            "تل قوينيجق",
+            "آشوربانيبال",
+            "رقم طينية",
+            "نينوى القديمة",
+            "الإمبراطورية الآشورية",
+            "قصور آشورية",
+          ],
+        },
+        "سوق الموصل": {
+          info: "🛍️ <strong>أسواق الموصل القديمة</strong><br><br>• سوق الشعارين: متخصص في بيع الأدوية والعطارة التقليدية.<br>• سوق السرجخانة: لبيع المعدات الزراعية والحيوانات.<br>• سوق الأقمشة: للأقمشة الحريرية والصوفية التقليدية.<br>• سوق الحدادين: للمنتجات المعدنية والحلي التقليدية.<br>• أفضل وقت للزيارة: صباح الجمعة.<br>• الموقع: المدينة القديمة - وسط الموصل.<br><br>📌 <em>نصيحة: جرب الحلويات الموصلية الشهيرة مثل البقلاوة والزلابيا.</em>",
+          related: [
+            "سوق",
+            "أسواق",
+            "سوق الموصل",
+            "سوق الشعارين",
+            "سوق السرجخانة",
+            "سوق الأقمشة",
+            "سوق الحدادين",
+            "أسواق قديمة",
+            "سوق تقليدي",
+            "تسوق",
+            "بازار",
+          ],
+        },
+        "المطبخ الموصلي": {
+          info: "🍽️ <strong>المطبخ الموصلي الشهي</strong><br><br>• الكبة الموصلية: أشهر أطباق الموصل (كبب محشوة باللحم والبصل).<br>• الدولمة: ورق العنب المحشو باللحم والأرز.<br>• البرياني الموصلي: أرز مع لحم ودجاج وتوابل خاصة.<br>• المسكوف: سمك مشوي على الفحم (من المطبشيات على دجلة).<br>• الحلويات: البقلاوة، الزلابية، المحلبية.<br>• المشروبات: الشاي العراقي الثقيل، القهوة العربية.<br><br>📌 <em>نصيحة: جرب المطاعم التقليدية في المدينة القديمة لأصالة الطعم.</em>",
+          related: [
+            "طعام",
+            "مأكولات",
+            "أكل",
+            "مطبخ",
+            "كبة",
+            "دولمة",
+            "برياني",
+            "مسكوف",
+            "حلويات",
+            "مشروبات",
+            "اكلات شعبية",
+            "اكل تقليدي",
+          ],
+        },
+        الفنادق: {
+          info: "🏨 <strong>الفنادق والإقامة في الموصل</strong><br><br>• فندق نينوى الدولي: ⭐⭐⭐⭐ (وسط المدينة، خدمات متكاملة).<br>• فندق الموصل الدولي: ⭐⭐⭐ (قرب الجامعة، أسعار معقولة).<br>• فندق دجلة: ⭐⭐⭐ (على ضفة النهر، منظر جميل).<br>• بيت ضيافة التراث: ⭐⭐ (إقامة تقليدية، تجربة ثقافية).<br>• متوسط الأسعار: 50,000 - 150,000 دينار عراقي للليلة.<br>• الحجز المسبق موصى به في مواسم الذروة.<br><br>📌 <em>نصيحة: اختيار فندق قرب المدينة القديمة يوفر وقتاً في التنقل.</em>",
+          related: [
+            "فندق",
+            "فنادق",
+            "إقامة",
+            "سكن",
+            "مكان نوم",
+            "بيت ضيافة",
+            "موتيل",
+            "استراحة",
+            "حجز",
+            "غرفة",
+            "فنادق الموصل",
+          ],
+        },
+        المواصلات: {
+          info: "🚗 <strong>المواصلات في نينوى</strong><br><br>• سيارات الأجرة: متوفرة بكثرة، استخدام العداد أو الاتفاق على السعر مسبقاً.<br>• الباصات: رخيصة ولكن مزدحمة، خطوط رئيسية بين أحياء المدينة.<br>• سيارات الإيجار: متوفرة في المطار والفنادق الكبرى.<br>• التاكسي الجماعي (سرفيس): للنقل بين المدن.<br>• نصائح: احتفظ بخرائط Google على هاتفك.<br>• المطار: مطار الموصل الدولي يبعد 5 كم عن وسط المدينة.<br><br>📌 <em>نصيحة: احصل على أرقام هواتف سيارات أجرة موثوقة من فندقك.</em>",
+          related: [
+            "مواصلات",
+            "سيارة",
+            "تاكسي",
+            "باص",
+            "موقل",
+            "تنقل",
+            "سيارات أجرة",
+            "إيجار سيارات",
+            "مطار",
+            "طريق",
+            "حركة مرور",
+          ],
+        },
+        "موسم الزيارة": {
+          info: "📅 <strong>أفضل وقت لزيارة نينوى</strong><br><br>• الربيع (مارس - مايو): طقس معتدل، طبيعة خضراء، أفضل وقت بشكل عام.<br>• الخريف (سبتمبر - نوفمبر): حرارة معتدلة، أقل زحاماً.<br>• الصيف (يونيو - أغسطس): حار جداً (قد تصل إلى 45°م)، ينصح بتجنب الظهيرة.<br>• الشتاء (ديسمبر - فبراير): بارد وممطر، مناسب لمحبي الجو البارد.<br>• المناسبات: مهرجان الربيع في أبريل، الأعياد الدينية.<br>• تجنب: شهر رمضان النهار (المطاعم مغلقة)، وأيام الصيف الحارة.<br><br>📌 <em>نصيحة: خطط لزيارتك بين مارس ومايو للطقس المثالي.</em>",
+          related: [
+            "موسم",
+            "وقت",
+            "طقس",
+            "أفضل وقت",
+            "الربيع",
+            "الصيف",
+            "الخريف",
+            "الشتاء",
+            "حرارة",
+            "برودة",
+            "مطر",
+            "مناخ",
+          ],
+        },
+        مساعد: {
+          info: "🤖 <strong>نينوى: مساعدك السياحي الذكي</strong><br><br>• الاسم: نينوى (تيمناً بالمحافظة التاريخية).<br>• المهمة: مساعدتك في التخطيط لزيارة محافظة نينوى والموصل.<br>• أستطيع: تقديم معلومات عن المواقع الأثرية، الفنادق، المطاعم، المواصلات.<br>• خبرتي: كل ما يتعلق بنينوى - تاريخها، ثقافتها، معالمها.<br>• اللغة: العربية بلهجاتها المختلفة.<br>• متاح: 24/7 للإجابة على استفساراتك.<br><br>📌 <em>نصيحة: اسألني عن أي شيء! من الجامع النوري إلى أفضل مطعم للكبة.</em>",
+          related: [
+            "من أنت",
+            "ما اسمك",
+            "مين انت",
+            "تعريف",
+            "نبذة",
+            "ماذا تفعل",
+            "مهمتك",
+            "وظيفتك",
+            "شو تعرف",
+            "إيش تقدم",
+            "مين سمّاك",
+            "وين تعمل",
+          ],
+        },
+      };
+
+      closeButton.addEventListener("click", function () {
+        if (confirm("هل تريد حقاً إغلاق نينوى شات بوت؟")) {
+          window.location.href = "./index.html"; 
+        }
+      });
+      // دالة محسنة للبحث في قاعدة المعرفة المحلية
+      function searchLocalKnowledge(query) {
+        const lowerQuery = query.toLowerCase().trim();
+
+        // معالجة الأسئلة الشائعة أولاً
+        if (isGreeting(lowerQuery)) {
+          const responses = knowledgeBase["الترحيب"].info;
+          return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        if (isAskingAboutState(lowerQuery)) {
+          const responses = knowledgeBase["الحالة"].info;
+          return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        if (isThanks(lowerQuery)) {
+          const responses = knowledgeBase["الشكر"].info;
+          return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        if (isFarewell(lowerQuery)) {
+          const responses = knowledgeBase["الوداع"].info;
+          return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        if (isAskingAboutBot(lowerQuery)) {
+          return knowledgeBase["مساعد"].info;
+        }
+
+        // البحث المباشر عن المفاتيح
+        for (const [key, data] of Object.entries(knowledgeBase)) {
+          if (
+            key !== "الترحيب" &&
+            key !== "الحالة" &&
+            key !== "الشكر" &&
+            key !== "الوداع" &&
+            key !== "مساعد"
+          ) {
+            if (lowerQuery.includes(key.toLowerCase())) {
+              return data.info;
+            }
+
+            // البحث في الكلمات ذات الصلة
+            for (const relatedWord of data.related) {
+              if (lowerQuery.includes(relatedWord.toLowerCase())) {
+                return data.info;
+              }
+            }
+          }
+        }
+
+        // البحث المتقدم بالاستعلامات المركبة
+        const advancedResults = advancedSearch(lowerQuery);
+        if (advancedResults) {
+          return advancedResults;
+        }
+
+        return null;
+      }
+
+      // دالة البحث المتقدم
+      function advancedSearch(query) {
+        // مطاعم وأكل
+        if (
+          query.includes("مطعم") ||
+          query.includes("مطاعم") ||
+          query.includes("اكل") ||
+          query.includes("أكل")
+        ) {
+          return knowledgeBase["المطبخ الموصلي"].info;
+        }
+
+        // فنادق وإقامة
+        if (
+          query.includes("فندق") ||
+          query.includes("نوم") ||
+          query.includes("غرفة") ||
+          query.includes("إقامة")
+        ) {
+          return knowledgeBase["الفنادق"].info;
+        }
+
+        // مواصلات وتنقل
+        if (
+          query.includes("سيارة") ||
+          query.includes("تاكسي") ||
+          query.includes("باص") ||
+          query.includes("تنقل")
+        ) {
+          return knowledgeBase["المواصلات"].info;
+        }
+
+        // أسواق وتسوق
+        if (
+          query.includes("سوق") ||
+          query.includes("تسوق") ||
+          query.includes("شراء") ||
+          query.includes("بازار")
+        ) {
+          return knowledgeBase["سوق الموصل"].info;
+        }
+
+        // طقس وموسم
+        if (
+          query.includes("طقس") ||
+          query.includes("جو") ||
+          query.includes("حرارة") ||
+          query.includes("مطر")
+        ) {
+          return knowledgeBase["موسم الزيارة"].info;
+        }
+
+        return null;
+      }
+
+      // دوال مساعدة للكشف عن أنواع الرسائل
+      function isGreeting(message) {
+        const greetings = [
+          "مرحبا",
+          "مرحباً",
+          "السلام عليكم",
+          "سلام",
+          "أهلاً",
+          "أهلين",
+          "هلا",
+          "صباح",
+          "مساء",
+          "مساه",
+          "السلام",
+          "هاي",
+        ];
+        return greetings.some((greet) => message.includes(greet.toLowerCase()));
+      }
+
+      function isAskingAboutState(message) {
+        const stateQuestions = [
+          "كيف حالك",
+          "كيف الحال",
+          "شلونك",
+          "كيفك",
+          "أخبارك",
+          "كيف الأمور",
+          "كيف ظروفك",
+          "شلون حالك",
+        ];
+        return stateQuestions.some((question) =>
+          message.includes(question.toLowerCase()),
+        );
+      }
+
+      function isThanks(message) {
+        const thanksWords = [
+          "شكراً",
+          "شكرا",
+          "مشكور",
+          "مشكورة",
+          "يعطيك العافية",
+          "تسلم",
+          "تسلمي",
+          "ممنون",
+          "ممتاز",
+          "رائع",
+          "جميل",
+        ];
+        return thanksWords.some((thanks) =>
+          message.includes(thanks.toLowerCase()),
+        );
+      }
+
+      function isFarewell(message) {
+        const farewellWords = [
+          "وداعاً",
+          "مع السلامة",
+          "الله معك",
+          "باي",
+          "الى اللقاء",
+          "مع السلاام",
+          "سلام",
+          "باى",
+          "توته",
+        ];
+        return farewellWords.some((farewell) =>
+          message.includes(farewell.toLowerCase()),
+        );
+      }
+
+      function isAskingAboutBot(message) {
+        const botQuestions = [
+          "من أنت",
+          "ما اسمك",
+          "مين انت",
+          "تعريف",
+          "نبذة",
+          "ماذا تفعل",
+          "مهمتك",
+          "وظيفتك",
+          "شو تعرف",
+        ];
+        return botQuestions.some((question) =>
+          message.includes(question.toLowerCase()),
+        );
+      }
+
+      function appendMessage(sender, message) {
+        const messageElement = document.createElement("div");
+        messageElement.classList.add("p-3", "mb-4", "max-w-xs", "rounded-xl");
+
+        if (sender === "user") {
+          messageElement.classList.add("user-message");
+        } else {
+          messageElement.classList.add("bot-message");
+        }
+
+        messageElement.innerHTML = `<p>${message}</p>`;
+        chatBox.prepend(messageElement);
+        chatBox.scrollTop = 0;
+      }
+
+      function showLoading() {
+        const loadingDiv = document.createElement("div");
+        loadingDiv.id = "loading-indicator";
+        loadingDiv.classList.add(
+          "bot-message",
+          "p-3",
+          "mb-4",
+          "flex",
+          "items-center",
+          "gap-1",
+        );
+        loadingDiv.innerHTML = `
+                <i class="fas fa-robot text-blue-600 ml-1"></i>
+                <span class="loading-dots text-gray-700">
+                    <span>.</span><span>.</span><span>.</span>
+                </span>
+            `;
+        chatBox.prepend(loadingDiv);
+        chatBox.scrollTop = 0;
+        userInput.disabled = true;
+        sendButton.disabled = true;
+      }
+
+      function hideLoading() {
+        const loadingDiv = document.getElementById("loading-indicator");
+        if (loadingDiv) {
+          loadingDiv.remove();
+        }
+        userInput.disabled = false;
+        sendButton.disabled = false;
+        userInput.focus();
+      }
+
+      // الدالة الرئيسية المحسنة لإرسال الرسالة
+      async function sendMessage() {
+        const message = userInput.value.trim();
+        if (message === "") return;
+
+        appendMessage("user", message);
+        userInput.value = "";
+
+        // التحقق من الرسائل القصيرة جداً
+        if (message.length < 2) {
+          appendMessage(
+            "bot",
+            "عذراً، لم أفهم رسالتك. يمكنك كتابة سؤال أو جملة أطول قليلاً.",
+          );
+          return;
+        }
+
+        showLoading();
+
+        // محاكاة وقت تحميل قصير
+        await new Promise((resolve) => setTimeout(resolve, 500));
+
+        try {
+          // البحث في قاعدة المعرفة المحلية
+          const localResponse = searchLocalKnowledge(message);
+
+          if (localResponse) {
+            hideLoading();
+            appendMessage("bot", localResponse);
+            return;
+          }
+
+          // إذا لم يكن هناك رد محلي، اعرض رسالة مساعدة
+          hideLoading();
+          const helpResponses = [
+            "🤔 لم أتمكن من العثور على معلومات محددة عن سؤالك. هل يمكنك إعادة صياغته؟<br><br>أستطيع مساعدتك في:<br>• المواقع الأثرية (الجامع النوري، الحضر، دير مار متي)<br>• المطاعم والأكلات الشعبية<br>• الفنادق والإقامة<br>• المواصلات والتنقل<br>• الأسواق والتسوق<br>• أفضل وقت للزيارة",
+            "❓ لم أفهم سؤالك بالكامل. هل تقصد الاستعلام عن:<br>1. موقع أثري محدد؟<br>2. معلومات عن الفنادق؟<br>3. أفضل المطاعم؟<br>4. طرق المواصلات؟<br>5. المناسبات والفعاليات؟<br><br>جرب أن تسأل بشكل أكثر تحديداً 😊",
+            "🔍 أنا متخصص في المعلومات السياحية عن نينوى والموصل. ربما يمكنك أن تسألني عن:<br><br>🏛️ 'أريد معلومات عن الجامع النوري'<br>🍽️ 'أين أجد أفضل مطعم للكبة؟'<br>🏨 'ما هي أفضل الفنادق في الموصل؟'<br>🚗 'كيف أتنقل داخل المدينة؟'<br>🛍️ 'أين أسواق الموصل القديمة؟'",
+          ];
+
+          const randomResponse =
+            helpResponses[Math.floor(Math.random() * helpResponses.length)];
+          appendMessage("bot", randomResponse);
+        } catch (error) {
+          console.error("حدث خطأ في النظام:", error);
+          hideLoading();
+          appendMessage(
+            "bot",
+            "⚠️ عذراً، حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو صياغة سؤالك بشكل مختلف.",
+          );
+        }
+      }
+
+      function handleKeyPress(event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      }
+
+      // التركيز على حقل الإدخال عند تحميل الصفحة
+      window.onload = () => {
+        userInput.focus();
+      };
+    </script>
+  </body>
+</html>
